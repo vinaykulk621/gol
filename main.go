@@ -28,9 +28,28 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.height = msg.Height
 		m.width = msg.Width
 
+		gridWidth := m.width / 2 // because we are using double spaces as blocks
+
 		grid := make([][]bool, m.height)
 		for i := range grid {
-			grid[i] = make([]bool, m.width)
+			grid[i] = make([]bool, gridWidth)
+		}
+
+		totalCells := m.height * gridWidth
+
+		// we fill 25% of the celss
+		maxCells := int(0.25 * float64(totalCells))
+		logger.Log.Info("cells", "totalCells", totalCells, "maxCells", maxCells)
+
+		var cnt int
+		for cnt < maxCells {
+			x := rand.Intn(gridWidth)
+			y := rand.Intn(m.height)
+			if grid[y][x] != true {
+				grid[y][x] = true
+				cnt += 1
+				logger.Log.Info("grid while updating", "x", x, "y", y)
+			}
 		}
 		m.grid = grid
 
@@ -45,18 +64,17 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m model) View() string {
 	var b strings.Builder
-	colors := []string{"#EE82EE", "#FF0000", "#FFFFFF", "#6E2619"}
 	for y := 0; y < m.height; y++ {
-		for x := 0; x < m.width; x++ {
-			randomIndex := rand.Intn(len(colors))
-			selected := colors[randomIndex]
-
-			box := lipgloss.
-				NewStyle().
-				Background(lipgloss.Color(selected)).
-				Render("  ")
-			logger.Log.Info("box string val", "box", box, "x", x, "y", y)
-			b.WriteString(box)
+		for x := 0; x < m.width/2; x++ {
+			if m.grid[y][x] == true {
+				box := lipgloss.
+					NewStyle().
+					Background(lipgloss.Color("#EE82EE")).
+					Render("  ")
+				b.WriteString(box)
+			} else {
+				b.WriteString("  ")
+			}
 		}
 
 		b.WriteString("\n")
