@@ -176,7 +176,7 @@ func (m *Model) resurrectCellsFunc() {
 	logger.Log.Info("Done")
 }
 
-// we randomly kill 10% of live cells
+// we randomly kill 50% of live cells
 func (m *Model) killCellsFunc() {
 	// killing 50% of all liveCells
 	toKillCellsCount := int(0.5 * float64(m.liveCellsCount))
