@@ -5,7 +5,6 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/vinaykulk621/gol/internal/logger"
 )
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -21,11 +20,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			grid[i] = make([]bool, gridWidth)
 		}
 
-		totalCells := m.height * gridWidth
-		m.totalCellsCount = totalCells
+		m.totalCellsCount = m.height * gridWidth
 
 		// we fill 12% of the celss
-		maxCells := int(0.12 * float64(totalCells))
+		maxCells := int(0.12 * float64(m.totalCellsCount))
 
 		var cnt int
 		for cnt < maxCells {
@@ -56,13 +54,14 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case RandomAliveTick:
 		m.resurrectCellsFunc()
 		return m, randomAliveCmd()
+
 	}
+
 	return m, nil
 }
 
+// Game of Life main logical loop
 func (m *Model) gol() {
-
-	logger.Log.Info("before update", "livecells", m.liveCellsCount)
 	for x := 0; x < m.height; x++ {
 		for y := 0; y < m.width/2; y++ {
 			neighbours := 0
@@ -149,39 +148,37 @@ func (m *Model) gol() {
 			}
 		}
 	}
-	logger.Log.Info("after update", "livecells", m.liveCellsCount)
 }
 
 // we randomly resurrect 3% of dead cells
+// as to keep the loop running
 func (m *Model) resurrectCellsFunc() {
-	// resurrecting 3% of dead cells
-	toResurrectCellCount := int(0.03 * float64(m.totalCellsCount-m.liveCellsCount))
+	toResurrectCellsCount := int(0.03 * float64(m.totalCellsCount-m.liveCellsCount))
 	curResurrectedCellCount := 0
-	logger.Log.Info("Alive func called", "totaolliveCells", m.liveCellsCount, "cellsTOBeResurrected", toResurrectCellCount)
 
-	if toResurrectCellCount <= 0 {
+	// if we don't have any cells to be resurrected... we just move on
+	if toResurrectCellsCount <= 0 {
 		return
 	}
 
-	for curResurrectedCellCount < toResurrectCellCount {
+	for curResurrectedCellCount < toResurrectCellsCount {
 		x := rand.Intn(m.height)
-		y := rand.Intn(m.width / 2)
+		y := rand.Intn(m.width / 2) // each cell takes up 2 blocks
+
 		if m.grid[x][y] == false {
 			m.grid[x][y] = true
 			curResurrectedCellCount += 1
-			logger.Log.Info("aliving", "x", x, "y", y, "curResurrectionCount", curResurrectedCellCount)
 		}
 	}
+
+	//adding the cells count
 	m.liveCellsCount += curResurrectedCellCount
-	logger.Log.Info("Done")
 }
 
-// we randomly kill 50% of live cells
+// we randomly kill 50% of live cells.... because why not??
 func (m *Model) killCellsFunc() {
-	// killing 50% of all liveCells
 	toKillCellsCount := int(0.5 * float64(m.liveCellsCount))
 	curKillCount := 0
-	logger.Log.Info("Kill func called", "totaolliveCells", m.liveCellsCount, "cellsToBeKilled", toKillCellsCount)
 
 	if toKillCellsCount <= 0 {
 		return
@@ -190,36 +187,43 @@ func (m *Model) killCellsFunc() {
 	for curKillCount < toKillCellsCount {
 		x := rand.Intn(m.height)
 		y := rand.Intn(m.width / 2)
+
 		if m.grid[x][y] == true {
 			m.grid[x][y] = false
 			curKillCount += 1
-			logger.Log.Info("killing", "x", x, "y", y, "curKillCount", curKillCount)
 		}
 	}
+
+	// removing the cells count
 	m.liveCellsCount -= toKillCellsCount
-	logger.Log.Info("Done")
 }
 
-// kill 50% of active cells every 7 seconds
+// tick to kill 50% of active cells every 7 seconds...
+// this is to make sure we don;t have the whole terminal/grid
+// being populated with live cells
 func randomKillCmd() tea.Cmd {
 	return tea.Tick(7*time.Second, func(t time.Time) tea.Msg {
 		return RandomKillTick(t)
 	})
-
 }
 
+// tick to resurrect 3% of dead cells every 10 seconds...
+// this is to make sure we don;t just simply kill of everything
+// and we have empty terminal/grid
 func randomAliveCmd() tea.Cmd {
 	return tea.Tick(10*time.Second, func(t time.Time) tea.Msg {
 		return RandomAliveTick(t)
 	})
 }
 
+// tick to paint the terminal/grid every 70 milliseconds
 func gridUpdateCmd() tea.Cmd {
 	return tea.Tick(70*time.Millisecond, func(t time.Time) tea.Msg {
 		return UpdateGridTick(t)
 	})
 }
 
+// we start off all the ticks at once
 func tickCmd() tea.Cmd {
 	return tea.Batch(
 		gridUpdateCmd(),
