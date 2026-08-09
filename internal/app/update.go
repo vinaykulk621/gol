@@ -15,6 +15,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		gridWidth := m.width / 2 // because we are using double spaces as blocks
 
+		if m.height <= 0 || gridWidth <= 0 {
+			m.grid = nil
+			return m, nil
+		}
+
 		grid := make([][]bool, m.height)
 		for i := range grid {
 			grid[i] = make([]bool, gridWidth)
@@ -22,8 +27,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		m.totalCellsCount = m.height * gridWidth
 
-		// we fill 12% of the celss
-		maxCells := int(0.12 * float64(m.totalCellsCount))
+		// we fill 25% of the cells
+		maxCells := int(0.25 * float64(m.totalCellsCount))
 
 		var cnt int
 		for cnt < maxCells {
@@ -62,6 +67,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // Game of Life main logical loop
 func (m *Model) gol() {
+	// create a new grid.. from old grid calculate the updated state
+	newGrid := make([][]bool, m.height)
+
+	for x := range newGrid {
+		newGrid[x] = make([]bool, m.width/2)
+	}
+
 	for x := 0; x < m.height; x++ {
 		for y := 0; y < m.width/2; y++ {
 			neighbours := 0
@@ -124,7 +136,7 @@ func (m *Model) gol() {
 
 			// 1. If a live cell has less than 2 neighbours then it dies
 			if m.grid[x][y] == true && neighbours < 2 {
-				m.grid[x][y] = false
+				newGrid[x][y] = false
 				m.liveCellsCount -= 1
 			}
 
@@ -132,28 +144,29 @@ func (m *Model) gol() {
 			if m.grid[x][y] == true && (neighbours == 2 || neighbours == 3) {
 				// we don't need to do anyway,
 				// but to show the rules we mark it again to true
-				m.grid[x][y] = true
+				newGrid[x][y] = true
 			}
 
 			// 3. If a live cell has more than 3 neighbours then it dies
 			if m.grid[x][y] == true && neighbours > 3 {
-				m.grid[x][y] = false
+				newGrid[x][y] = false
 				m.liveCellsCount -= 1
 			}
 
 			// 4. If a dead cell has exactly 3 neighbours then it lives
 			if m.grid[x][y] == false && neighbours == 3 {
-				m.grid[x][y] = true
+				newGrid[x][y] = true
 				m.liveCellsCount += 1
 			}
 		}
 	}
+	m.grid = newGrid
 }
 
-// we randomly resurrect 3% of dead cells
+// we randomly resurrect 30% of dead cells
 // as to keep the loop running
 func (m *Model) resurrectCellsFunc() {
-	toResurrectCellsCount := int(0.03 * float64(m.totalCellsCount-m.liveCellsCount))
+	toResurrectCellsCount := int(0.3 * float64(m.totalCellsCount-m.liveCellsCount))
 	curResurrectedCellCount := 0
 
 	// if we don't have any cells to be resurrected... we just move on
@@ -175,9 +188,9 @@ func (m *Model) resurrectCellsFunc() {
 	m.liveCellsCount += curResurrectedCellCount
 }
 
-// we randomly kill 50% of live cells.... because why not??
+// we randomly kill 20% of live cells.... because why not??
 func (m *Model) killCellsFunc() {
-	toKillCellsCount := int(0.5 * float64(m.liveCellsCount))
+	toKillCellsCount := int(0.2 * float64(m.liveCellsCount))
 	curKillCount := 0
 
 	if toKillCellsCount <= 0 {
@@ -207,7 +220,7 @@ func randomKillCmd() tea.Cmd {
 	})
 }
 
-// tick to resurrect 3% of dead cells every 10 seconds...
+// tick to resurrect 30% of dead cells every 10 seconds...
 // this is to make sure we don;t just simply kill of everything
 // and we have empty terminal/grid
 func randomAliveCmd() tea.Cmd {

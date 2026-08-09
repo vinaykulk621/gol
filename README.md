@@ -10,8 +10,8 @@ Implementation of Conway's Game of Life in [BubbleTea](https://github.com/charmb
 - Live cell with 2 or 3 neighbors → lives
 - Live cell with > 3 neighbors → dies (overpopulation)
 - Dead cell with exactly 3 neighbors → becomes alive
-- Every 7 seconds: 50% of live cells die
-- Every 10 seconds: 3% of dead cells resurrect
+- Every 7 seconds: 20% of live cells die
+- Every 10 seconds: 30% of dead cells resurrect
 
 ---
 
@@ -26,11 +26,13 @@ mv gol /usr/bin/gol
 ```
 
 Run:
+
 ```bash
 gol
 ```
 
 Controls:
+
 - `Ctrl+C` or `q` → quit
 - Resize terminal to change grid size
 
@@ -39,3 +41,4 @@ Controls:
 ## License
 
 MIT
+
