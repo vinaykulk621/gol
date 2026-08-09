@@ -4,6 +4,10 @@ Implementation of Conway's Game of Life in [BubbleTea](https://github.com/charmb
 
 ---
 
+![gol](./gol.gif)
+
+---
+
 ## Game Rules
 
 - Live cell with < 2 neighbors → dies
