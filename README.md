@@ -4,7 +4,7 @@ Implementation of Conway's Game of Life in [BubbleTea](https://github.com/charmb
 
 ---
 
-![gol](./gol.gif)
+![gol](gol.gif)
 
 ---
 
